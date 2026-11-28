@@ -1,13 +1,13 @@
 # Techskool Chat
 
-A small full-stack chat app built with Node.js, Express, vanilla HTML/CSS/JS and Neon PostgreSQL.
+A full-stack chat app built with **Next.js (App Router)**, **NextAuth**, and **Neon PostgreSQL**. Emerald green and gold theme, global room, direct messages, signup/login/logout, and an admin console. Designed for deployment on Vercel.
 
 ## Features
 
-- Email signup and login with bcrypt-hashed passwords and database-backed sessions
-- Log out
+- **Authentication with NextAuth** — credentials provider, bcrypt password hashing, JWT sessions, `NEXTAUTH_SECRET`-signed cookies
+- Signup, login, logout; protected pages and API routes
 - Global chat room plus private one-to-one direct messages
-- Live updates via polling (every 2.5 seconds)
+- Live updates via polling every 2.5 seconds
 - Admin-only console at `/admin` with:
   - platform statistics
   - user management (disable / enable accounts)
@@ -15,7 +15,9 @@ A small full-stack chat app built with Node.js, Express, vanilla HTML/CSS/JS and
   - audit log of admin actions
   - a viewer for every table in the Neon `public` schema, with paginated rows and sensitive columns redacted
 
-## Setup
+Admin login: `admin@techskool.com` / `techskool123`
+
+## Local setup
 
 1. Install dependencies:
 
@@ -23,23 +25,36 @@ A small full-stack chat app built with Node.js, Express, vanilla HTML/CSS/JS and
    npm install
    ```
 
-2. Create `.env` from `.env.example` and set your Neon `DATABASE_URL`, a long random `SESSION_SECRET`, and admin credentials.
+2. Copy `.env.example` to `.env` and fill in:
+   - `DATABASE_URL` — your Neon connection string
+   - `NEXTAUTH_SECRET` — a long random string
+   - `NEXTAUTH_URL=http://localhost:3000`
+   - admin credentials
 
-3. Apply the schema and create the admin account:
+3. Apply the schema and seed the admin account:
 
    ```bash
    npm run db:setup
    ```
 
-4. Start the server:
+4. Start the dev server:
 
    ```bash
-   npm start
+   npm run dev
    ```
 
-   Then open <http://localhost:3000>.
+   Open <http://localhost:3000>.
 
-Admin login: `admin@techskool.com` / `techskool123` (configurable through `ADMIN_EMAIL` and `ADMIN_PASSWORD`).
+## Deploying to Vercel
+
+1. Import the GitHub repository into Vercel. Framework preset: **Next.js**.
+2. Add these environment variables in the Vercel project settings:
+   - `DATABASE_URL`
+   - `NEXTAUTH_SECRET` (a fresh long random string)
+   - `NEXTAUTH_URL` (your Vercel URL, e.g. `https://techskoolweb.vercel.app`)
+   - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_DISPLAY_NAME` (only needed when running the seed script)
+3. Run `npm run db:migrate` and `npm run db:seed` once (locally with the same `DATABASE_URL`, or via a one-off script) to prepare the database.
+4. Deploy. Vercel runs `npm run build` automatically.
 
 ## Database tables
 
@@ -48,20 +63,21 @@ Admin login: `admin@techskool.com` / `techskool123` (configurable through `ADMIN
 | `users` | Accounts, roles and status |
 | `conversations` | Canonical pairs of users for DMs |
 | `messages` | Global and direct messages with soft-delete support |
-| `sessions` | Express session store |
+| `sessions` | Legacy session table from the previous Express version (unused by NextAuth) |
 | `audit_log` | Admin action history |
 
 ## Scripts
 
-- `npm start` — run the server
-- `npm run dev` — run with auto-restart on file changes
+- `npm run dev` — development server
+- `npm run build` — production build
+- `npm start` — production server
 - `npm run db:migrate` — apply `db/schema.sql` to Neon
 - `npm run db:seed` — create/update the admin account
 - `npm run db:setup` — migrate then seed
 
 ## Security notes
 
-- The connection string and admin password live only in `.env`, which is git-ignored.
-- Passwords are stored as bcrypt hashes; session cookies are httpOnly and same-site.
-- Login and signup are rate limited, and admin endpoints are protected server-side.
+- Secrets live only in `.env` locally and Vercel environment variables; `.env` is git-ignored.
+- Passwords are bcrypt hashes; NextAuth JWT cookies are httpOnly and signed.
+- Admin endpoints are protected server-side.
 - Rotate any database credential that has been shared publicly.

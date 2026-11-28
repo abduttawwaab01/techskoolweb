@@ -1,27 +1,26 @@
 {
   "name": "techskool-chat",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Techskool Chat - a full-stack chat app with signup, login, DMs and an admin console",
-  "main": "src/server.js",
+  "description": "Techskool Chat - Next.js chat app with NextAuth, Neon PostgreSQL and an admin console",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "db:migrate": "node src/db/migrate.js",
     "db:seed": "node src/db/seed.js",
     "db:setup": "npm run db:migrate && npm run db:seed"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
-    "connect-pg-simple": "^10.0.0",
     "dotenv": "^16.4.7",
-    "express": "^4.21.2",
-    "express-rate-limit": "^7.5.0",
-    "express-session": "^1.18.1",
-    "helmet": "^8.0.0",
-    "pg": "^8.13.1"
+    "next": "16.4.6",
+    "next-auth": "4.24.15",
+    "pg": "^8.13.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=18.17"
   }
 }
