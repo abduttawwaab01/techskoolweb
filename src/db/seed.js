@@ -4,8 +4,13 @@ const pool = require('./pool');
 
 async function seed() {
   const email = (process.env.ADMIN_EMAIL || 'admin@techskool.com').trim().toLowerCase();
-  const password = process.env.ADMIN_PASSWORD || 'techskool123';
+  const password = process.env.ADMIN_PASSWORD;
   const displayName = process.env.ADMIN_DISPLAY_NAME || 'Techskool Admin';
+
+  if (!password || password.length < 8) {
+    throw new Error('ADMIN_PASSWORD must be set to at least 8 characters before seeding.');
+  }
+
   const passwordHash = await bcrypt.hash(password, 12);
 
   const { rows } = await pool.query(

@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
+import { requireUser } from '@/lib/auth';
 import { pool } from '@/lib/db';
 import { cleanText } from '@/lib/helpers';
 
 export async function GET(request) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Please log in to continue.' }, { status: 401 });
+  const guard = await requireUser();
+  if (guard.response) return guard.response;
 
   try {
     const q = cleanText(new URL(request.url).searchParams.get('q'), 60) || '%';
@@ -14,7 +14,7 @@ export async function GET(request) {
        FROM users
        WHERE id <> $1 AND is_active = TRUE AND display_name ILIKE $2
        ORDER BY display_name ASC LIMIT 200`,
-      [session.user.id, `%${q}%`]
+      [guard.session.user.id, `%${q}%`]
     );
     return NextResponse.json({
       users: rows.map((row) => ({

@@ -1,15 +1,15 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
+import { requireUser } from '@/lib/auth';
 import { pool } from '@/lib/db';
 import { getConversation } from '@/lib/chat';
-import { isValidUuid } from '@/lib/helpers';
+import { isValidUuid, readJson } from '@/lib/helpers';
 
 export async function GET() {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Please log in to continue.' }, { status: 401 });
+  const guard = await requireUser();
+  if (guard.response) return guard.response;
 
   try {
-    const me = session.user.id;
+    const me = guard.session.user.id;
     const { rows } = await pool.query(
       `SELECT c.id, u.id AS "otherId", u.display_name AS "otherName",
               last.body AS "lastBody", last.created_at AS "lastAt"
@@ -32,13 +32,15 @@ export async function GET() {
 }
 
 export async function POST(request) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Please log in to continue.' }, { status: 401 });
+  const guard = await requireUser();
+  if (guard.response) return guard.response;
+  const me = guard.session.user.id;
 
   try {
-    const { userId } = await request.json();
-    const me = session.user.id;
+    const { data: body, error } = await readJson(request);
+    if (error) return NextResponse.json({ error }, { status: 400 });
 
+    const { userId } = body || {};
     if (!isValidUuid(userId)) {
       return NextResponse.json({ error: 'Invalid user.' }, { status: 400 });
     }

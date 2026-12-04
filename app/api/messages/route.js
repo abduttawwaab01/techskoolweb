@@ -1,19 +1,19 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
+import { requireUser } from '@/lib/auth';
 import { pool } from '@/lib/db';
 import { fetchMessages } from '@/lib/chat';
-import { cleanText, parseAfter, parseLimit } from '@/lib/helpers';
+import { cleanText, parseAfter, parseLimit, readJson } from '@/lib/helpers';
 
 export async function GET(request) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Please log in to continue.' }, { status: 401 });
+  const guard = await requireUser();
+  if (guard.response) return guard.response;
 
   try {
     const { searchParams } = new URL(request.url);
     const messages = await fetchMessages({
       after: parseAfter(searchParams.get('after')),
       limit: parseLimit(searchParams.get('limit'), 50, 100),
-      userId: session.user.id,
+      userId: guard.session.user.id,
     });
     return NextResponse.json({ messages });
   } catch (error) {
@@ -23,11 +23,14 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Please log in to continue.' }, { status: 401 });
+  const guard = await requireUser();
+  if (guard.response) return guard.response;
+  const session = guard.session;
 
   try {
-    const body = await request.json();
+    const { data: body, error } = await readJson(request);
+    if (error) return NextResponse.json({ error }, { status: 400 });
+
     const messageBody = cleanText(body?.body, 2000);
     if (!messageBody) {
       return NextResponse.json({ error: 'Message cannot be empty.' }, { status: 400 });

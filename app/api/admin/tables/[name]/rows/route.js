@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import { pool } from '@/lib/db';
 import { publicTables, quoteIdent, redactRow } from '@/lib/admin';
-import { parseLimit } from '@/lib/helpers';
+import { parseLimit, parseOffset } from '@/lib/helpers';
 
 export async function GET(request, { params: paramsPromise }) {
   const params = await paramsPromise;
@@ -18,7 +18,7 @@ export async function GET(request, { params: paramsPromise }) {
 
     const { searchParams } = new URL(request.url);
     const limit = parseLimit(searchParams.get('limit'), 25, 100);
-    const offset = Math.max(Number.parseInt(searchParams.get('offset'), 10) || 0, 0);
+    const offset = parseOffset(searchParams.get('offset'));
 
     const columnsResult = await pool.query(
       `SELECT column_name FROM information_schema.columns

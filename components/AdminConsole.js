@@ -74,15 +74,8 @@ export default function AdminConsole() {
     setMessages(messagesData.messages || []);
     setAudit(auditData.entries || []);
     setTables(tablesData.tables || []);
-    const nextTable = tablesData.tables?.[0]?.name || '';
-    setSelectedTable((current) => current || nextTable);
-    await loadRows(currentTableOr(nextTable), offset);
-  }, [loadRows, offset]);
-
-  // Helper used because setState is async inside loadAll.
-  function currentTableOr(fallback) {
-    return selectedTable || fallback;
-  }
+    setSelectedTable((current) => current || tablesData.tables?.[0]?.name || '');
+  }, []);
 
   useEffect(() => {
     loadAll().catch(showError);
@@ -152,7 +145,10 @@ export default function AdminConsole() {
           <button
             type="button"
             className="btn btn-emerald btn-sm"
-            onClick={() => { setNotice(''); loadAll().catch(showError); }}
+            onClick={() => {
+              setNotice('');
+              Promise.all([loadAll(), loadRows(selectedTable, offset)]).catch(showError);
+            }}
           >
             Refresh data
           </button>

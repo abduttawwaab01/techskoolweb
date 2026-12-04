@@ -173,7 +173,7 @@ export default function ChatApp({ user }) {
         <div className="topbar-right">
           <div className="user-chip">
             <span className="avatar">{initials(user.name)}</span>
-            <span>{user.name}</span>
+            <span className="user-name">{user.name}</span>
             <span className={`badge ${user.role === 'admin' ? 'badge-admin' : 'badge-user'}`}>{user.role}</span>
           </div>
           {user.role === 'admin' && <Link href="/admin" className="btn btn-ghost">Admin</Link>}

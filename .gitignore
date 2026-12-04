@@ -3,5 +3,10 @@ node_modules/
 out/
 .vercel/
 .env
+.env.*
+!.env.example
 *.log
 .DS_Store
+coverage/
+playwright-report/
+test-results/

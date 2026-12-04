@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import { pool } from '@/lib/db';
 import { logAction } from '@/lib/admin';
-import { isValidUuid } from '@/lib/helpers';
+import { isValidUuid, readJson } from '@/lib/helpers';
 
 export async function PATCH(request, { params: paramsPromise }) {
   const params = await paramsPromise;
@@ -20,7 +20,21 @@ export async function PATCH(request, { params: paramsPromise }) {
       );
     }
 
-    const { isActive } = await request.json();
+    const target = await pool.query('SELECT role FROM users WHERE id = $1', [params.id]);
+    if (!target.rowCount) {
+      return NextResponse.json({ error: 'User not found.' }, { status: 404 });
+    }
+    if (target.rows[0].role === 'admin') {
+      return NextResponse.json(
+        { error: 'Admin accounts cannot be changed from this console.' },
+        { status: 400 }
+      );
+    }
+
+    const { data: body, error } = await readJson(request);
+    if (error) return NextResponse.json({ error }, { status: 400 });
+
+    const { isActive } = body || {};
     if (typeof isActive !== 'boolean') {
       return NextResponse.json({ error: 'isActive must be a boolean.' }, { status: 400 });
     }

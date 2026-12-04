@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import { pool } from '@/lib/db';
 import { logAction } from '@/lib/admin';
-import { isValidUuid } from '@/lib/helpers';
 
 export async function DELETE(request, { params: paramsPromise }) {
   const params = await paramsPromise;
@@ -10,7 +9,7 @@ export async function DELETE(request, { params: paramsPromise }) {
   if (guard.response) return guard.response;
 
   try {
-    if (!isValidUuid(params.id) && !/^\d+$/.test(params.id)) {
+    if (!/^\d+$/.test(params.id)) {
       return NextResponse.json({ error: 'Invalid message id.' }, { status: 400 });
     }
     const { rows } = await pool.query(

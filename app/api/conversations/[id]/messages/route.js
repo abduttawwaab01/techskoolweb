@@ -1,16 +1,16 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
+import { requireUser } from '@/lib/auth';
 import { pool } from '@/lib/db';
 import { fetchMessages, getConversation } from '@/lib/chat';
-import { cleanText, parseAfter, parseLimit } from '@/lib/helpers';
+import { cleanText, parseAfter, parseLimit, readJson } from '@/lib/helpers';
 
 export async function GET(request, { params: paramsPromise }) {
   const params = await paramsPromise;
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Please log in to continue.' }, { status: 401 });
+  const guard = await requireUser();
+  if (guard.response) return guard.response;
 
   try {
-    const conversation = await getConversation(params.id, session.user.id);
+    const conversation = await getConversation(params.id, guard.session.user.id);
     if (!conversation) {
       return NextResponse.json({ error: 'Conversation not found.' }, { status: 404 });
     }
@@ -20,7 +20,7 @@ export async function GET(request, { params: paramsPromise }) {
       conversationId: conversation.id,
       after: parseAfter(searchParams.get('after')),
       limit: parseLimit(searchParams.get('limit'), 50, 100),
-      userId: session.user.id,
+      userId: guard.session.user.id,
     });
     return NextResponse.json({ conversation, messages });
   } catch (error) {
@@ -31,16 +31,25 @@ export async function GET(request, { params: paramsPromise }) {
 
 export async function POST(request, { params: paramsPromise }) {
   const params = await paramsPromise;
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Please log in to continue.' }, { status: 401 });
+  const guard = await requireUser();
+  if (guard.response) return guard.response;
+  const session = guard.session;
 
   try {
     const conversation = await getConversation(params.id, session.user.id);
     if (!conversation) {
       return NextResponse.json({ error: 'Conversation not found.' }, { status: 404 });
     }
+    if (!conversation.otherActive) {
+      return NextResponse.json(
+        { error: 'This person is no longer active.' },
+        { status: 403 }
+      );
+    }
 
-    const body = await request.json();
+    const { data: body, error } = await readJson(request);
+    if (error) return NextResponse.json({ error }, { status: 400 });
+
     const messageBody = cleanText(body?.body, 2000);
     if (!messageBody) {
       return NextResponse.json({ error: 'Message cannot be empty.' }, { status: 400 });

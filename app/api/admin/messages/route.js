@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import { pool } from '@/lib/db';
+import { parseLimit } from '@/lib/helpers';
 
 export async function GET(request) {
   const guard = await requireAdmin();
   if (guard.response) return guard.response;
 
   try {
-    const limit = Math.min(Number.parseInt(new URL(request.url).searchParams.get('limit'), 10) || 50, 100);
+    const limit = parseLimit(new URL(request.url).searchParams.get('limit'), 50, 100);
     const { rows } = await pool.query(
       `SELECT m.id, m.body, m.created_at, m.deleted_at, m.conversation_id,
               u.display_name AS author, u.email AS author_email,

@@ -15,7 +15,7 @@ A full-stack chat app built with **Next.js (App Router)**, **NextAuth**, and **N
   - audit log of admin actions
   - a viewer for every table in the Neon `public` schema, with paginated rows and sensitive columns redacted
 
-Admin login: `admin@techskool.com` / `techskool123`
+There is no built-in default password. The admin account is created from the `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_DISPLAY_NAME` values in your environment when you run `npm run db:seed`.
 
 ## Local setup
 
@@ -29,7 +29,7 @@ Admin login: `admin@techskool.com` / `techskool123`
    - `DATABASE_URL` — your Neon connection string
    - `NEXTAUTH_SECRET` — a long random string
    - `NEXTAUTH_URL=http://localhost:3000`
-   - admin credentials
+   - `ADMIN_EMAIL`, `ADMIN_PASSWORD` (at least 8 characters), `ADMIN_DISPLAY_NAME`
 
 3. Apply the schema and seed the admin account:
 
